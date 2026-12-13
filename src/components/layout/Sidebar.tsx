@@ -7,6 +7,7 @@ interface SidebarProps {
   activeModule: NavModuleId;
   collapsed: boolean;
   displayName: string;
+  accountEmail?: string | null;
   accent: AccentPreference;
   onSelectModule: (id: NavModuleId) => void;
   onToggleCollapse: () => void;
@@ -16,6 +17,7 @@ export function Sidebar({
   activeModule,
   collapsed,
   displayName,
+  accountEmail,
   accent,
   onSelectModule,
   onToggleCollapse,
@@ -141,7 +143,9 @@ export function Sidebar({
           {!collapsed ? (
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium text-[#F4F5F8]">{displayName}</p>
-              <p className="truncate text-[11px] text-[#6E7585]">Local Workspace</p>
+              <p className="truncate text-[11px] text-[#6E7585]">
+                {accountEmail || 'Local Workspace'}
+              </p>
             </div>
           ) : null}
         </button>

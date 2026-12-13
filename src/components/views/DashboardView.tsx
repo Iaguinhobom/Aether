@@ -244,7 +244,7 @@ export function DashboardView({
           <EmptyState
             icon={FolderKanban}
             title="No projects stored yet"
-            description="Your active projects, status breakdowns, and delivery timelines will appear here once Supabase persistence (Stage 2) and the Projects module (Stage 3) are enabled."
+            description="Your active projects, status breakdowns, and delivery timelines will appear here once InsForge persistence (Stage 2) and the Projects module (Stage 3) are enabled."
             meta="Zero fabricated records displayed"
             actionLabel="Inspect Projects Module"
             onAction={() => onNavigate('projects')}

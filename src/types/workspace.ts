@@ -32,9 +32,18 @@ export interface NavigationItem {
 }
 
 export interface IntegrationStatus {
-  id: 'supabase' | 'postgres' | 'gemini';
+  id: 'insforge-auth' | 'insforge-postgres' | 'gemini';
   name: string;
   stage: string;
   configured: boolean;
   summary: string;
 }
+
+export interface AuthUserSummary {
+  id: string;
+  email: string;
+  name: string;
+  emailVerified: boolean;
+  role: 'member' | 'admin';
+}
+

@@ -1,21 +1,38 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { InsForgeClient } from '@insforge/sdk';
 import { Check, Download, RotateCcw } from 'lucide-react';
+import type { RuntimeBackendConfig } from '../../lib/insforge';
 import { INTEGRATION_READINESS } from '../../lib/navigation';
 import { DEFAULT_PREFERENCES } from '../../lib/preferences';
 import type {
   AccentPreference,
+  AuthUserSummary,
   WorkspaceDensity,
   WorkspacePreferences,
 } from '../../types/workspace';
+import { AuthPanel } from '../auth/AuthPanel';
 import { Button } from '../ui/Button';
 import { SectionHeader, Surface } from '../ui/Surface';
 
 interface SettingsViewProps {
   preferences: WorkspacePreferences;
+  insforge: InsForgeClient | null;
+  runtimeConfig: RuntimeBackendConfig;
+  currentUser: AuthUserSummary | null;
   onUpdatePreferences: (next: WorkspacePreferences) => void;
+  onAuthenticated: (user: AuthUserSummary) => void;
+  onSignedOut: () => void;
 }
 
-export function SettingsView({ preferences, onUpdatePreferences }: SettingsViewProps) {
+export function SettingsView({
+  preferences,
+  insforge,
+  runtimeConfig,
+  currentUser,
+  onUpdatePreferences,
+  onAuthenticated,
+  onSignedOut,
+}: SettingsViewProps) {
   const [nameInput, setNameInput] = useState(preferences.displayName);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
@@ -86,6 +103,15 @@ export function SettingsView({ preferences, onUpdatePreferences }: SettingsViewP
 
   return (
     <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">
+      <AuthPanel
+        insforge={insforge}
+        runtimeConfig={runtimeConfig}
+        currentUser={currentUser}
+        accent={preferences.accent}
+        onAuthenticated={onAuthenticated}
+        onSignedOut={onSignedOut}
+      />
+
       <Surface>
         <SectionHeader
           title="Workspace Preferences"
@@ -248,27 +274,38 @@ export function SettingsView({ preferences, onUpdatePreferences }: SettingsViewP
       <Surface>
         <SectionHeader
           title="Backend & External Services"
-          meta="Verified connection status · Unconfigured services are never simulated"
+          meta="Verified runtime status · Unconfigured services are never simulated"
         />
         <div className="divide-y divide-white/[0.06]">
-          {INTEGRATION_READINESS.map((service) => (
-            <div
-              key={service.id}
-              className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-xs font-medium text-[#F4F5F8]">{service.name}</p>
-                <p className="mt-0.5 text-xs text-[#6E7585]">{service.summary}</p>
+          {INTEGRATION_READINESS.map((service) => {
+            const isConfigured =
+              service.id === 'gemini'
+                ? runtimeConfig.geminiConfigured
+                : runtimeConfig.insforgeConfigured;
+
+            return (
+              <div
+                key={service.id}
+                className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="text-xs font-medium text-[#F4F5F8]">{service.name}</p>
+                  <p className="mt-0.5 text-xs text-[#6E7585]">{service.summary}</p>
+                </div>
+                <div className="shrink-0 text-xs text-[#A1A7B5]">
+                  <span>{service.stage}</span>
+                  <span className="mx-2 text-[#6E7585]" aria-hidden="true">
+                    ·
+                  </span>
+                  {isConfigured ? (
+                    <span className="text-[#86EFAC]">Configured</span>
+                  ) : (
+                    <span className="text-[#D97706]">Awaiting Secrets</span>
+                  )}
+                </div>
               </div>
-              <div className="shrink-0 text-xs text-[#A1A7B5]">
-                <span>{service.stage}</span>
-                <span className="mx-2 text-[#6E7585]" aria-hidden="true">
-                  ·
-                </span>
-                <span className="text-[#D97706]">Not configured</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Surface>
 

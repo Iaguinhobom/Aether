@@ -85,18 +85,18 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
 
 export const INTEGRATION_READINESS: readonly IntegrationStatus[] = [
   {
-    id: 'supabase',
-    name: 'Supabase Authentication & Storage',
+    id: 'insforge-auth',
+    name: 'InsForge Authentication & Storage',
     stage: 'Stage 2',
     configured: false,
-    summary: 'Awaiting project credentials and authentication policies.',
+    summary: 'InsForge JWT authentication and private S3-compatible storage buckets.',
   },
   {
-    id: 'postgres',
-    name: 'PostgreSQL Workspace Schema',
+    id: 'insforge-postgres',
+    name: 'InsForge PostgreSQL Schema & RLS',
     stage: 'Stage 2',
     configured: false,
-    summary: 'Normalized tables and Row Level Security policies will be provisioned in Stage 2.',
+    summary: 'Normalized PostgreSQL tables and Row Level Security policies on InsForge.',
   },
   {
     id: 'gemini',

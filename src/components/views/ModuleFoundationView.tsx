@@ -70,7 +70,7 @@ export function ModuleFoundationView({
   const requiredIntegration =
     moduleId === 'intelligence'
       ? INTEGRATION_READINESS.find((i) => i.id === 'gemini')
-      : INTEGRATION_READINESS.find((i) => i.id === 'supabase');
+      : INTEGRATION_READINESS.find((i) => i.id === 'insforge-auth');
 
   return (
     <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6">

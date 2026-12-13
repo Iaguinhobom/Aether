@@ -1,13 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MobileNav } from './components/layout/MobileNav';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
 import { DashboardView } from './components/views/DashboardView';
 import { ModuleFoundationView } from './components/views/ModuleFoundationView';
 import { SettingsView } from './components/views/SettingsView';
+import {
+  createBrowserInsForgeClient,
+  EMPTY_RUNTIME_CONFIG,
+  ensureUserProfile,
+  readBuildTimeInsForgeConfig,
+  type RuntimeBackendConfig,
+} from './lib/insforge';
 import { getNavigationItem, resolveModuleFromPath } from './lib/navigation';
 import { DEFAULT_PREFERENCES, loadPreferences, savePreferences } from './lib/preferences';
-import type { NavModuleId, WorkspacePreferences } from './types/workspace';
+import type { AuthUserSummary, NavModuleId, WorkspacePreferences } from './types/workspace';
 
 export default function App() {
   const [activeModule, setActiveModule] = useState<NavModuleId>(() =>
@@ -16,6 +23,16 @@ export default function App() {
   const [preferences, setPreferences] = useState<WorkspacePreferences>(() => loadPreferences());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [intelligenceDraft, setIntelligenceDraft] = useState('');
+  const [runtimeConfig, setRuntimeConfig] = useState<RuntimeBackendConfig>(() => {
+    const buildConfig = readBuildTimeInsForgeConfig();
+    return {
+      ...EMPTY_RUNTIME_CONFIG,
+      insforgeUrl: buildConfig.baseUrl,
+      insforgeAnonKey: buildConfig.anonKey,
+      insforgeConfigured: Boolean(buildConfig.baseUrl && buildConfig.anonKey),
+    };
+  });
+  const [currentUser, setCurrentUser] = useState<AuthUserSummary | null>(null);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -24,6 +41,75 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Partial<RuntimeBackendConfig> | null) => {
+        if (!active || !data) return;
+        setRuntimeConfig((prev) => {
+          const insforgeUrl = data.insforgeUrl ?? prev.insforgeUrl;
+          const insforgeAnonKey = data.insforgeAnonKey ?? prev.insforgeAnonKey;
+          return {
+            insforgeUrl,
+            insforgeAnonKey,
+            insforgeConfigured: Boolean(insforgeUrl && insforgeAnonKey),
+            insforgeAdminConfigured: Boolean(data.insforgeAdminConfigured),
+            geminiConfigured: Boolean(data.geminiConfigured),
+          };
+        });
+      })
+      .catch(() => {
+        // Static preview fallback when /api/config is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const insforgeClient = useMemo(
+    () => createBrowserInsForgeClient(runtimeConfig.insforgeUrl, runtimeConfig.insforgeAnonKey),
+    [runtimeConfig.insforgeUrl, runtimeConfig.insforgeAnonKey],
+  );
+
+  useEffect(() => {
+    if (!insforgeClient) {
+      setCurrentUser(null);
+      return;
+    }
+
+    let active = true;
+
+    insforgeClient.auth
+      .getCurrentUser()
+      .then(async ({ data }) => {
+        if (!active || !data?.user) return;
+        const summary = await ensureUserProfile(insforgeClient, {
+          id: data.user.id,
+          email: data.user.email,
+          name:
+            typeof data.user.profile?.name === 'string' ? data.user.profile.name : undefined,
+        });
+        if (active) {
+          setCurrentUser(summary);
+        }
+      })
+      .catch(() => {
+        if (active) setCurrentUser(null);
+      });
+
+    const unsubscribe = insforgeClient.auth.onAuthStateChange((event) => {
+      if (event === 'signedOut') {
+        setCurrentUser(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [insforgeClient]);
 
   const navigateToModule = (moduleId: NavModuleId) => {
     setActiveModule(moduleId);
@@ -63,6 +149,8 @@ export default function App() {
     navigateToModule('intelligence');
   };
 
+  const activeDisplayName = currentUser?.name || preferences.displayName;
+
   return (
     <div
       className={`flex min-h-screen bg-[#09090D] text-[#F4F5F8] ${
@@ -72,7 +160,8 @@ export default function App() {
       <Sidebar
         activeModule={activeModule}
         collapsed={preferences.sidebarCollapsed}
-        displayName={preferences.displayName}
+        displayName={activeDisplayName}
+        accountEmail={currentUser?.email ?? null}
         accent={preferences.accent}
         onSelectModule={navigateToModule}
         onToggleCollapse={toggleSidebarCollapsed}
@@ -94,7 +183,7 @@ export default function App() {
         >
           {activeModule === 'dashboard' ? (
             <DashboardView
-              displayName={preferences.displayName}
+              displayName={activeDisplayName}
               density={preferences.density}
               accent={preferences.accent}
               onNavigate={navigateToModule}
@@ -103,7 +192,12 @@ export default function App() {
           ) : activeModule === 'settings' ? (
             <SettingsView
               preferences={preferences}
+              insforge={insforgeClient}
+              runtimeConfig={runtimeConfig}
+              currentUser={currentUser}
               onUpdatePreferences={updatePreferences}
+              onAuthenticated={(user) => setCurrentUser(user)}
+              onSignedOut={() => setCurrentUser(null)}
             />
           ) : (
             <ModuleFoundationView
