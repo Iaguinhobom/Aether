@@ -1,0 +1,6 @@
+{
+  "name": "AETHER",
+  "description": "AETHER — Intelligent Digital Workspace unifying AI intelligence, project management, knowledge memory, document studio, and controlled workflow automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
